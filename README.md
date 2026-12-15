@@ -66,9 +66,3 @@ Opens on http://localhost:5173, talking to the backend on http://localhost:5000.
   your `userId` to your live `socket.id`. After any REST action (new
   message, new request, delete...) the controller looks up the OTHER
   user's socket and emits an event directly to them.
-
-## Notes / things to add if you keep building
-- Message pagination (currently loads the whole history at once)
-- Read receipts
-- Group chats (currently 1-to-1 only)
-- Refresh tokens (currently a single 30-day JWT)
