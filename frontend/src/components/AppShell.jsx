@@ -1,100 +1,78 @@
-
 import { useState, useEffect, useRef } from "react";
-import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
+import {
+  HomeIcon,
+  MessageCircleIcon,
+  BellIcon,
+  UsersIcon,
+  SmileIcon,
+  LogOutIcon,
+  MenuIcon,
+  PanelLeftIcon,
+  ChevronDownIcon,
+  XIcon,
+} from "lucide-react";
 
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSocket } from "../context/SocketContext.jsx";
 import { getRole, isAdmin } from "../utils/roles.js";
 import api from "../api/axios.js";
 import Logo from "./Logo.jsx";
-import { HomeIcon, MessageCircleIcon, BellIcon, UsersIcon, SmileIcon, LogOutIcon } from "lucide-react";
-import { ContentLoader } from "./ContentLoader.jsx";
+import { Avatar } from "./ui.jsx";
 
+// Application shell. Used as a layout route (see App.jsx) so the sidebar and
+// top bar stay mounted while pages change; each page renders through <Outlet />.
 const AppShell = ({ children }) => {
   const { user, logout } = useAuth();
   const { socket } = useSocket();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false); // mobile drawer
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false); // desktop
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState([]);
   const notificationRef = useRef(null);
-  const [loading, setLoading] = useState(true);
-  const location = useLocation();
+  const profileRef = useRef(null);
 
   const role = getRole(user);
+  const isMessages = location.pathname === "/messages";
+
   const links = [];
+  if (role === "user") {
+    links.push({ to: "/dashboard", label: "Dashboard", icon: <HomeIcon size={20} /> });
+    links.push({ to: "/messages", label: "Messages", icon: <MessageCircleIcon size={20} /> });
+  } else if (role === "counselor") {
+    links.push({ to: "/counselor", label: "Dashboard", icon: <HomeIcon size={20} /> });
+    links.push({ to: "/messages", label: "Messages", icon: <MessageCircleIcon size={20} /> });
+  } else if (isAdmin(user)) {
+    links.push({ to: "/admin", label: "Overview", icon: <SmileIcon size={20} /> });
+    links.push({ to: "/admin/manage-users", label: "Manage Users", icon: <UsersIcon size={20} /> });
+  } else {
+    links.push({ to: "/messages", label: "Messages", icon: <MessageCircleIcon size={20} /> });
+  }
 
-
+  // Close popovers when clicking outside them
   useEffect(() => {
-    setLoading(true);
-
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 350);
-
     const handleClickOutside = (event) => {
-      if (
-        notificationRef.current &&
-        !notificationRef.current.contains(event.target)
-      ) {
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
         setShowNotifications(false);
       }
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setShowProfile(false);
+      }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+  // Close the mobile drawer and popovers on navigation
+  useEffect(() => {
+    setSidebarOpen(false);
+    setShowProfile(false);
   }, [location.pathname]);
-
-
-  if (role === "user") {
-    links.push({
-      to: "/dashboard",
-      label: "Dashboard",
-      icon: <HomeIcon size={20} />,
-    });
-
-    links.push({
-      to: "/messages",
-      label: "Messages",
-      icon: <MessageCircleIcon size={20} />,
-    });
-  } else if (role === "counselor") {
-    links.push({
-      to: "/counselor",
-      label: "Dashboard",
-      icon: <HomeIcon size={20} />,
-    });
-
-    links.push({
-      to: "/messages",
-      label: "Messages",
-      icon: <MessageCircleIcon size={20} />,
-    });
-  } else if (isAdmin(user)) {
-    links.push({
-      to: "/admin",
-      label: "Moods",
-      icon: <SmileIcon size={20} />,
-    });
-    links.push({
-      to: "/admin/manage-users",
-      label: "Manage Users",
-      icon: <UsersIcon size={20} />,
-    });
-  } else {
-    links.push({
-      to: "/messages",
-      label: "Messages",
-      icon: <MessageCircleIcon size={20} />,
-    });
-  }
 
   const fetchNotifications = async () => {
     try {
@@ -143,6 +121,7 @@ const AppShell = ({ children }) => {
   const toggleNotifications = async () => {
     const opening = !showNotifications;
     setShowNotifications(opening);
+    setShowProfile(false);
     if (opening) {
       // Refresh first (so the list is current), then mark as read
       await fetchNotifications();
@@ -156,11 +135,11 @@ const AppShell = ({ children }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-screen bg-cream text-ink">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-ink/40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -168,202 +147,155 @@ const AppShell = ({ children }) => {
       {/* Sidebar */}
       <aside
         className={`
-          fixed top-0 left-0 z-50 h-screen
-          bg-slate-900 text-white
+          fixed top-0 left-0 z-50 h-screen flex flex-col
+          bg-white border-r border-line
           transition-all duration-300
-          ${sidebarCollapsed ? "w-20" : "w-64"}
+          ${sidebarCollapsed ? "lg:w-20" : "lg:w-64"} w-64
           ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         `}
       >
-        {/* Logo */}
-        <div className="h-16 flex items-center px-5 border-b border-slate-700">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex items-center justify-center">
-              <Logo size={32} showWordmark={false} />
-            </div>
-
-            {!sidebarCollapsed && (
-              <span className="font-semibold text-lg whitespace-nowrap">
-                COUNSELING HUB
-              </span>
-            )}
+        <div className="h-16 flex items-center justify-between px-5 border-b border-line">
+          <div className="flex items-center min-w-0">
+            {!sidebarCollapsed && <Logo size={44} />}
           </div>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden p-1.5 rounded-lg text-ink-soft hover:bg-sage-100"
+            aria-label="Close menu"
+          >
+            <XIcon size={18} />
+          </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="p-3 space-y-1">
+        <nav className="p-3 space-y-1 flex-1">
           {!sidebarCollapsed && (
-            <p className="px-3 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Main Navigation
+            <p className="px-3 pt-2 pb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Menu
             </p>
           )}
-
           {links.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               end={link.to === "/admin"}
-              onClick={() => setSidebarOpen(false)}
+              title={sidebarCollapsed ? link.label : undefined}
               className={({ isActive }) =>
-                `
-                flex items-center gap-3 px-3 py-3 rounded-lg
-                transition-colors
-                ${isActive
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                }
-                ${sidebarCollapsed ? "justify-center" : ""}
-                `
+                `flex items-center gap-3 px-3 py-2.5 rounded-ctl text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-mint text-sage-700"
+                    : "text-ink-soft hover:bg-sage-50 hover:text-ink"
+                } ${sidebarCollapsed ? "lg:justify-center" : ""}`
               }
-              title={sidebarCollapsed ? link.label : ""}
             >
-              <span className="text-lg shrink-0">{link.icon}</span>
-
-              {!sidebarCollapsed && (
-                <span className="text-sm font-medium">
-                  {link.label}
-                </span>
-              )}
+              <span className="shrink-0">{link.icon}</span>
+              {!sidebarCollapsed && <span>{link.label}</span>}
             </NavLink>
           ))}
         </nav>
 
-        {/* Sidebar bottom */}
-        <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-slate-700">
+        <div className="p-3 border-t border-line">
           <button
+            type="button"
             onClick={handleLogout}
-            className={`
-              w-full flex items-center gap-3
-              px-3 py-3 rounded-lg
-              text-slate-300
-              hover:bg-red-500/10 hover:text-red-400
-              transition-colors
-              ${sidebarCollapsed ? "justify-center" : ""}
-            `}
-            title={sidebarCollapsed ? "Logout" : ""}
+            title={sidebarCollapsed ? "Log out" : undefined}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-ctl text-sm font-medium text-ink-soft hover:bg-red-50 hover:text-red-600 transition-colors ${
+              sidebarCollapsed ? "lg:justify-center" : ""
+            }`}
           >
-            <span className="text-lg"><LogOutIcon size={20} /></span>
-
-            {!sidebarCollapsed && (
-              <span className="text-sm font-medium">
-                Logout
-              </span>
-            )}
+            <LogOutIcon size={20} />
+            {!sidebarCollapsed && <span>Log out</span>}
           </button>
         </div>
       </aside>
 
       {/* Main wrapper */}
       <div
-        className={`
-          min-h-screen
-          transition-all duration-300
-          ${sidebarCollapsed ? "lg:ml-20" : "lg:ml-64"}
-        `}
+        className={`min-h-screen transition-all duration-300 ${
+          sidebarCollapsed ? "lg:ml-20" : "lg:ml-64"
+        }`}
       >
-        {/* Top Navbar */}
-        <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200">
-          <div className="h-full px-4 flex items-center justify-between">
-            {/* Left side */}
-            <div className="flex items-center gap-3">
-              {/* Mobile menu */}
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur border-b border-line">
+          <div className="h-full px-4 sm:px-6 flex items-center justify-between">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+                className="lg:hidden p-2 rounded-lg text-ink-soft hover:bg-sage-100"
+                aria-label="Open menu"
               >
-                ☰
+                <MenuIcon size={20} />
               </button>
-
-              {/* Desktop sidebar toggle */}
               <button
                 type="button"
-                onClick={() =>
-                  setSidebarCollapsed((prev) => !prev)
-                }
-                className="hidden lg:block p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+                onClick={() => setSidebarCollapsed((prev) => !prev)}
+                className="hidden lg:block p-2 rounded-lg text-ink-soft hover:bg-sage-100"
                 title="Toggle sidebar"
+                aria-label="Toggle sidebar"
               >
-                ☰
+                <PanelLeftIcon size={20} />
               </button>
-
-              <span className="text-sm text-slate-500 hidden sm:block">
-                Counseling Hub
-              </span>
             </div>
 
-            {/* Notification ICON */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-3">
+              {/* Notifications */}
               <div className="relative" ref={notificationRef}>
                 <button
                   type="button"
                   onClick={toggleNotifications}
-                  className="relative p-2 text-slate-600 hover:bg-slate-100 rounded-lg"
+                  className="relative p-2 text-ink-soft hover:bg-sage-100 rounded-lg"
+                  aria-label="Notifications"
                 >
                   <BellIcon size={20} />
-
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 flex items-center justify-center bg-red-500 text-white text-xs rounded-full">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 flex items-center justify-center bg-sage text-white text-[11px] font-semibold rounded-full">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   )}
                 </button>
 
                 {showNotifications && (
-                  <div className="absolute right-0 mt-2 w-96 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
-
-                    {/* Header */}
-                    <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-                      <h3 className="font-semibold text-slate-800">
-                        Notifications
-                      </h3>
-
+                  <div className="absolute right-0 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] bg-white border border-line rounded-card shadow-pop z-50 overflow-hidden">
+                    <div className="px-4 py-3 border-b border-line flex items-center justify-between">
+                      <h3 className="font-semibold text-ink">Notifications</h3>
                       {unreadCount > 0 && (
                         <button
                           type="button"
                           onClick={markAllAsRead}
-                          className="text-xs text-blue-600 hover:text-blue-700"
+                          className="text-xs font-medium text-sage hover:text-sage-700"
                         >
                           Mark all as read
                         </button>
                       )}
                     </div>
 
-                    {/* Notifications */}
                     <div className="max-h-96 overflow-y-auto">
                       {notifications.length === 0 ? (
-                        <div className="px-4 py-8 text-center text-sm text-slate-500">
+                        <div className="px-4 py-8 text-center text-sm text-ink-muted">
                           No notifications
                         </div>
                       ) : (
                         notifications.map((notification) => (
                           <div
                             key={notification._id}
-                            className={`px-4 py-3 border-b border-slate-100 hover:bg-slate-50 cursor-pointer ${!notification.is_read
-                              ? "bg-blue-50"
-                              : ""
-                              }`}
+                            className={`px-4 py-3 border-b border-line last:border-0 hover:bg-cream ${
+                              !notification.is_read ? "bg-mint/60" : ""
+                            }`}
                           >
                             <div className="flex gap-3">
-
-                              {/* Unread indicator */}
                               {!notification.is_read && (
-                                <span className="mt-2 w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
+                                <span className="mt-1.5 w-2 h-2 bg-sage rounded-full shrink-0" />
                               )}
-
-                              <div>
-                                <p className="text-sm font-semibold text-slate-800">
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-ink">
                                   {notification.title}
                                 </p>
-
-                                <p className="text-sm text-slate-600 mt-1">
+                                <p className="text-sm text-ink-soft mt-0.5 break-words">
                                   {notification.message}
                                 </p>
-
-                                <p className="text-xs text-slate-400 mt-1">
-                                  {new Date(
-                                    notification.createdAt
-                                  ).toLocaleString()}
+                                <p className="text-xs text-ink-muted mt-1">
+                                  {new Date(notification.createdAt).toLocaleString()}
                                 </p>
                               </div>
                             </div>
@@ -371,37 +303,64 @@ const AppShell = ({ children }) => {
                         ))
                       )}
                     </div>
-
                   </div>
                 )}
               </div>
 
-              {/* User section */}
-              <div className="flex items-center gap-3">
-                <div className="hidden sm:block text-right">
-                  <p className="text-sm font-medium text-slate-700">
-                    {user?.username}
-                  </p>
+              {/* Profile dropdown */}
+              <div className="relative" ref={profileRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowProfile((prev) => !prev);
+                    setShowNotifications(false);
+                  }}
+                  className="flex items-center gap-2.5 p-1.5 pr-2 rounded-ctl hover:bg-sage-100"
+                  aria-haspopup="menu"
+                  aria-expanded={showProfile}
+                >
+                  <Avatar name={user?.username} size={34} />
+                  <div className="hidden sm:block text-left leading-tight">
+                    <p className="text-sm font-medium text-ink">{user?.username}</p>
+                    <p className="text-xs capitalize text-ink-muted">{role}</p>
+                  </div>
+                  <ChevronDownIcon size={16} className="hidden sm:block text-ink-muted" />
+                </button>
 
-                  <p className="text-xs uppercase tracking-wide text-slate-400">
-                    {role}
-                  </p>
-                </div>
-
-                <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold">
-                  {user?.username?.charAt(0)?.toUpperCase() || "U"}
-                </div>
+                {showProfile && (
+                  <div
+                    className="absolute right-0 mt-2 w-56 bg-white border border-line rounded-card shadow-pop z-50 py-1"
+                    role="menu"
+                  >
+                    <div className="px-4 py-3 border-b border-line">
+                      <p className="text-sm font-semibold text-ink truncate">{user?.username}</p>
+                      <p className="text-xs text-ink-muted truncate">{user?.email}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-ink-soft hover:bg-red-50 hover:text-red-600"
+                      role="menuitem"
+                    >
+                      <LogOutIcon size={16} />
+                      Log out
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </header>
 
-        {/* Page content */}
-        <main className="relative min-h-[calc(100vh-64px)] p-4 sm:p-6">
-          {loading ? (
-            <ContentLoader />
+        {/* Page content: the messages screen is full-bleed, everything else
+            gets a consistent max width and spacing. */}
+        <main>
+          {isMessages ? (
+            children ?? <Outlet />
           ) : (
-            children
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+              {children ?? <Outlet />}
+            </div>
           )}
         </main>
       </div>

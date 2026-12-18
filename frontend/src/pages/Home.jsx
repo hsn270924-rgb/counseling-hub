@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../api/axios.js";
 import Sidebar from "../components/Sidebar.jsx";
 import ChatWindow from "../components/ChatWindow.jsx";
-import AppShell from "../components/AppShell.jsx";
+import { MessageCircleIcon } from "lucide-react";
 
 const Home = () => {
   const [contacts, setContacts] = useState([]);
@@ -23,23 +23,32 @@ const Home = () => {
   };
 
   return (
-    <AppShell>
-    <div className="h-[calc(100vh-57px)] flex">
-      <Sidebar
-        contacts={contacts}
-        setContacts={setContacts}
-        activeConversation={activeConversation}
-        setActiveConversation={setActiveConversation}
-      />
+    <>
+    <div className="h-[calc(100vh-64px)] flex">
+      <div className={activeConversation ? "hidden sm:flex" : "flex w-full sm:w-auto"}>
+        <Sidebar
+          contacts={contacts}
+          setContacts={setContacts}
+          activeConversation={activeConversation}
+          setActiveConversation={setActiveConversation}
+        />
+      </div>
       {activeConversation ? (
-        <ChatWindow conversation={activeConversation} onMessageActivity={handleMessageActivity} />
+        <ChatWindow
+          conversation={activeConversation}
+          onMessageActivity={handleMessageActivity}
+          onBack={() => setActiveConversation(null)}
+        />
       ) : (
-        <div className="flex-1 flex items-center justify-center text-gray-400">
-          Select a chat to start messaging
+        <div className="flex-1 hidden sm:flex flex-col items-center justify-center gap-3 bg-cream text-ink-muted">
+          <span className="p-4 rounded-full bg-mint text-sage">
+            <MessageCircleIcon size={28} />
+          </span>
+          <p className="text-sm">Select a conversation to start messaging</p>
         </div>
       )}
     </div>
-    </AppShell>
+    </>
   );
 };
 

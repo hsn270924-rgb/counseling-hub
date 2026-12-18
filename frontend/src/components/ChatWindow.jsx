@@ -3,8 +3,9 @@ import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSocket } from "../context/SocketContext.jsx";
 import MessageBubble from "./MessageBubble.jsx";
+import { ChevronLeftIcon } from "lucide-react";
 
-const ChatWindow = ({ conversation, onMessageActivity }) => {
+const ChatWindow = ({ conversation, onMessageActivity, onBack }) => {
   const { user } = useAuth();
   const { socket, onlineUsers } = useSocket();
 
@@ -104,28 +105,38 @@ const ChatWindow = ({ conversation, onMessageActivity }) => {
   };
 
   return (
-    <div className="flex-1 flex flex-col">
-      <div className="p-4 border-b flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white font-semibold">
+    <div className="flex-1 min-w-0 flex flex-col bg-cream">
+      <div className="px-3 sm:px-5 h-14 border-b border-line bg-white flex items-center gap-3">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="sm:hidden p-1.5 rounded-lg text-ink-soft hover:bg-sage-100"
+            aria-label="Back to conversations"
+          >
+            <ChevronLeftIcon size={20} />
+          </button>
+        )}
+        <div className="w-9 h-9 rounded-full bg-sage-100 text-sage-700 flex items-center justify-center font-semibold">
           {otherUser.username[0].toUpperCase()}
         </div>
         <div>
-          <p className="font-medium">{otherUser.username}</p>
-          <p className="text-xs text-gray-500">
+          <p className="text-sm font-medium text-ink leading-tight">{otherUser.username}</p>
+          <p className="text-xs text-ink-muted">
             {otherTyping ? "typing..." : onlineUsers.has(otherUser._id) ? "online" : "offline"}
           </p>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto px-5 py-4">
         {messages.map((m) => (
           <MessageBubble key={m._id} message={m} onDelete={handleDelete} />
         ))}
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={handleSend} className="p-3 border-t flex items-center gap-2">
-        <label className="cursor-pointer text-xl">
+      <form onSubmit={handleSend} className="p-3 border-t border-line bg-white flex items-center gap-2">
+        <label className="cursor-pointer text-xl text-ink-muted hover:text-ink">
           📎
           <input
             type="file"
@@ -134,7 +145,7 @@ const ChatWindow = ({ conversation, onMessageActivity }) => {
           />
         </label>
         {file && (
-          <span className="text-xs bg-gray-100 px-2 py-1 rounded truncate max-w-[100px]">
+          <span className="text-xs bg-mint text-sage-800 px-2 py-1 rounded-lg truncate max-w-[100px]">
             {file.name}
           </span>
         )}
@@ -142,11 +153,11 @@ const ChatWindow = ({ conversation, onMessageActivity }) => {
           value={text}
           onChange={(e) => handleTyping(e.target.value)}
           placeholder="Type a message"
-          className="flex-1 border rounded-full px-4 py-2 text-sm"
+          className="flex-1 rounded-full border border-line bg-cream px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20"
         />
         <button
           type="submit"
-          className="bg-blue-600 text-white rounded-full px-4 py-2 text-sm font-medium hover:bg-blue-700"
+          className="bg-sage text-white rounded-full px-5 py-2.5 text-sm font-medium hover:bg-sage-700"
         >
           Send
         </button>

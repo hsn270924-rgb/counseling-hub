@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { homePathForUser } from "../../utils/roles.js";
 import api from "../../api/axios.js";
-import Logo from "../../components/Logo.jsx";
+import AuthLayout from "../../components/AuthLayout.jsx";
+import { Alert, Button, inputClass } from "../../components/ui.jsx";
 
 const Register = () => {
   const [username, setUsername] = useState("");
@@ -38,22 +39,26 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white p-8 rounded-xl shadow-md w-full max-w-sm space-y-4"
-      >
-        <div className="flex flex-col items-center gap-3">
-          <Logo size={56} showWordmark />
-          <h1 className="text-2xl font-bold text-center">Create account</h1>
-        </div>
-        {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+    <AuthLayout
+      title="Create your account"
+      subtitle="Start your journey in a calm, supportive space."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/login" className="font-medium text-sage hover:text-sage-700">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && <Alert>{error}</Alert>}
         <input
           type="text"
           placeholder="Username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="w-full border rounded-lg px-3 py-2"
+          className={inputClass}
           required
         />
         <input
@@ -61,7 +66,7 @@ const Register = () => {
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full border rounded-lg px-3 py-2"
+          className={inputClass}
           required
         />
         <input
@@ -69,13 +74,14 @@ const Register = () => {
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full border rounded-lg px-3 py-2"
+          className={inputClass}
           required
         />
         <select
           value={role}
           onChange={(e) => setRole(e.target.value)}
-          className="w-full border rounded-lg px-3 py-2"
+          className={`${inputClass} capitalize`}
+          aria-label="Account type"
         >
           {roles.map((r) => (
             <option key={r.name} value={r.name}>
@@ -83,20 +89,11 @@ const Register = () => {
             </option>
           ))}
         </select>
-        <button
-          type="submit"
-          className="w-full bg-blue-600 text-white rounded-lg py-2 font-medium hover:bg-blue-700"
-        >
+        <Button type="submit" className="w-full">
           Register
-        </button>
-        <p className="text-sm text-center text-gray-600">
-          Already have an account?{" "}
-          <Link to="/login" className="text-blue-600">
-            Log in
-          </Link>
-        </p>
+        </Button>
       </form>
-    </div>
+    </AuthLayout>
   );
 };
 

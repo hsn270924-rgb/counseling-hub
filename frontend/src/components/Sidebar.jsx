@@ -62,26 +62,26 @@ const Sidebar = ({ contacts, setContacts, activeConversation, setActiveConversat
     conversation.participants.find((p) => p._id !== user._id);
 
   return (
-    <div className="w-80 border-r flex flex-col bg-white">
-      <div className="p-4 border-b flex items-center justify-between">
-        <span className="font-semibold">{user.username}</span>
+    <div className="w-full sm:w-80 shrink-0 border-r border-line flex flex-col bg-white">
+      <div className="px-5 h-14 border-b border-line flex items-center justify-between">
+        <span className="font-semibold text-ink">Messages</span>
         {/* <button onClick={logout} className="text-sm text-gray-500 hover:text-red-500">
           Log out
         </button> */}
       </div>
 
-      <div className="flex border-b text-sm">
+      <div className="flex border-b border-line text-sm">
         {["chats", "requests", "search"].map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 py-2 capitalize ${
-              tab === t ? "border-b-2 border-blue-600 text-blue-600 font-medium" : "text-gray-500"
+            className={`flex-1 py-2.5 capitalize transition-colors ${
+              tab === t ? "border-b-2 border-sage text-sage-700 font-medium" : "text-ink-muted hover:text-ink"
             }`}
           >
             {t}
             {t === "requests" && requests.length > 0 && (
-              <span className="ml-1 text-xs bg-red-500 text-white rounded-full px-1.5">
+              <span className="ml-1 text-xs bg-sage text-white rounded-full px-1.5">
                 {requests.length}
               </span>
             )}
@@ -99,21 +99,21 @@ const Sidebar = ({ contacts, setContacts, activeConversation, setActiveConversat
               <button
                 key={conv._id}
                 onClick={() => setActiveConversation(conv)}
-                className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-gray-50 ${
-                  isActive ? "bg-blue-50" : ""
+                className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-cream ${
+                  isActive ? "bg-mint" : ""
                 }`}
               >
                 <div className="relative">
-                  <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white font-semibold">
+                  <div className="w-10 h-10 rounded-full bg-sage-100 text-sage-700 flex items-center justify-center font-semibold">
                     {other?.username?.[0]?.toUpperCase()}
                   </div>
                   {isOnline && (
-                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full" />
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-sage-400 border-2 border-white rounded-full" />
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-medium truncate">{other?.username}</p>
-                  <p className="text-xs text-gray-500 truncate">
+                  <p className="text-sm font-medium text-ink truncate">{other?.username}</p>
+                  <p className="text-xs text-ink-muted truncate">
                     {conv.lastMessage
                       ? conv.lastMessage.isDeleted
                         ? "Message deleted"
@@ -127,18 +127,18 @@ const Sidebar = ({ contacts, setContacts, activeConversation, setActiveConversat
 
         {tab === "requests" &&
           requests.map((r) => (
-            <div key={r._id} className="px-4 py-3 border-b flex items-center justify-between">
-              <span className="font-medium">{r.sender.username}</span>
+            <div key={r._id} className="px-4 py-3 border-b border-line flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-ink truncate">{r.sender.username}</span>
               <div className="flex gap-2">
                 <button
                   onClick={() => respondToRequest(r._id, "accept")}
-                  className="text-xs bg-blue-600 text-white px-2 py-1 rounded"
+                  className="text-xs bg-sage text-white px-3 py-1.5 rounded-ctl hover:bg-sage-700"
                 >
                   Accept
                 </button>
                 <button
                   onClick={() => respondToRequest(r._id, "reject")}
-                  className="text-xs bg-gray-200 px-2 py-1 rounded"
+                  className="text-xs border border-line text-ink-soft px-3 py-1.5 rounded-ctl hover:bg-cream"
                 >
                   Reject
                 </button>
@@ -152,14 +152,14 @@ const Sidebar = ({ contacts, setContacts, activeConversation, setActiveConversat
               value={searchQuery}
               onChange={handleSearch}
               placeholder="Search by username"
-              className="w-full border rounded-lg px-3 py-2 text-sm mb-2"
+              className="w-full rounded-ctl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20 mb-2"
             />
             {searchResults.map((u) => (
               <div key={u._id} className="flex items-center justify-between py-2">
-                <span>{u.username}</span>
+                <span className="text-sm text-ink">{u.username}</span>
                 <button
                   onClick={() => sendRequest(u._id)}
-                  className="text-xs bg-blue-600 text-white px-2 py-1 rounded"
+                  className="text-xs bg-sage text-white px-3 py-1.5 rounded-ctl hover:bg-sage-700"
                 >
                   Add
                 </button>

@@ -12,6 +12,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
 import AdminManageUsers from "./pages/admin/ManageUsers.jsx";
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import AppShell from "./components/AppShell.jsx";
 import { SocketProvider } from "./context/SocketContext.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import { homePathForUser } from "./utils/roles.js";
@@ -42,50 +43,53 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
+        {/* Authenticated area: one persistent shell (sidebar + top bar) shared by
+            every page. Per-role authorization stays on each route below. */}
         <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute allowedRoles={["user"]}>
-              <UserDashboard />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/counselor"
-          element={
-            <ProtectedRoute allowedRoles={["counselor"]}>
-              <CounselorDashboard />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute allowedRoles={["admin"]}>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin/manage-users"
-          element={
-            <ProtectedRoute allowedRoles={["admin"]}>
-              <AdminManageUsers />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/messages"
           element={
             <ProtectedRoute>
-              <Home />
+              <AppShell />
             </ProtectedRoute>
           }
-        />
+        >
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={["user"]}>
+                <UserDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/counselor"
+            element={
+              <ProtectedRoute allowedRoles={["counselor"]}>
+                <CounselorDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/manage-users"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <AdminManageUsers />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="/messages" element={<Home />} />
+        </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
