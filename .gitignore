@@ -16,3 +16,6 @@ backend/dist/
 # Logs
 *.log
 npm-debug.log*
+
+#graphify
+graphify-out/
