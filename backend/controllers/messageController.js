@@ -1,6 +1,7 @@
 import Message from "../models/Message.js";
 import Conversation from "../models/Conversation.js";
 import { uploadBufferToCloudinary } from "../utils/cloudinary.js";
+import { createNotification } from "../services/notificationService.js";
 
 // Small helper: given a conversation, find "the other person" relative
 // to the currently logged-in user - that's who we notify over sockets.
@@ -82,6 +83,28 @@ export const sendMessage = async (req, res) => {
     const receiverSocketId = req.app.get("getReceiverSocketId")(otherUserId);
     if (receiverSocketId) {
       io.to(receiverSocketId).emit("new_message", populated);
+    }
+
+    // Notify the receiver (bell icon). A failure here must not fail the send.
+    if (otherUserId) {
+      try {
+        const preview = text
+          ? text.length > 80 ? `${text.slice(0, 80)}...` : text
+          : "Sent an attachment";
+        const notification = await createNotification({
+          recipient: otherUserId,
+          sender: req.user._id,
+          type: "message",
+          title: `New message from ${req.user.username}`,
+          message: preview,
+          data: { conversation_id: conversationId, message_id: message._id },
+        });
+        if (receiverSocketId) {
+          io.to(receiverSocketId).emit("new_notification", notification);
+        }
+      } catch (notifyError) {
+        console.error("Failed to create message notification:", notifyError);
+      }
     }
 
     res.status(201).json(populated);

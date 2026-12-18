@@ -18,9 +18,14 @@ export const SocketProvider = ({ children }) => {
       return;
     }
 
-    const token = localStorage.getItem("token");
     const newSocket = io("http://localhost:5000", {
-      auth: { token }, // read by backend's io.use() middleware in socket.js
+      // Read by backend's io.use() middleware in socket.js. A callback is
+      // used so every (re)connect sends the current access token, which
+      // axios may have refreshed since login.
+      auth: (cb) => cb({ token: localStorage.getItem("accessToken") }),
+      // WebSocket only: HTTP long-polling keeps a session id that goes stale
+      // when the server restarts, causing "Session ID unknown" errors.
+      transports: ["websocket"],
     });
 
     newSocket.on("user_online", ({ userId }) =>

@@ -7,11 +7,17 @@ import User from "../models/User.js";
 // (2) push real-time events to that user. This keeps business logic in one
 // place (controllers) instead of duplicated between REST and sockets.
 
-// Maps a userId -> their current socket.id. Lives in memory, so it resets
-// if the server restarts - that's fine, clients just reconnect.
+// Maps a userId -> the set of their live socket ids (one per open tab or
+// device). Lives in memory, so it resets if the server restarts - that's
+// fine, clients just reconnect.
 const userSocketMap = {};
 
-export const getReceiverSocketId = (userId) => userSocketMap[userId];
+// Returns an array of socket ids (usable directly with io.to(...)), or
+// undefined when the user is offline so existing `if (id)` checks still work.
+export const getReceiverSocketId = (userId) => {
+  const sockets = userSocketMap[userId];
+  return sockets && sockets.size ? [...sockets] : undefined;
+};
 
 export const initSocket = (io) => {
   // This middleware runs once per new socket connection, BEFORE
@@ -45,7 +51,7 @@ export const initSocket = (io) => {
 
   io.on("connection", (socket) => {
     const userId = socket.user._id.toString();
-    userSocketMap[userId] = socket.id;
+    (userSocketMap[userId] ||= new Set()).add(socket.id);
     console.log(`User connected: ${socket.user.username} (${socket.id})`);
 
     // Let everyone know this user just came online, and mark it in the DB
@@ -76,6 +82,9 @@ export const initSocket = (io) => {
 
     socket.on("disconnect", () => {
       console.log(`User disconnected: ${socket.user.username}`);
+      userSocketMap[userId]?.delete(socket.id);
+      // Only go offline once their last tab/device has disconnected
+      if (userSocketMap[userId]?.size) return;
       delete userSocketMap[userId];
       User.findByIdAndUpdate(userId, {
         isOnline: false,

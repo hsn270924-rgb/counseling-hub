@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext.jsx";
+import { useSocket } from "../context/SocketContext.jsx";
 import { getRole, isAdmin } from "../utils/roles.js";
 import api from "../api/axios.js";
 import Logo from "./Logo.jsx";
@@ -11,6 +12,7 @@ import { ContentLoader } from "./ContentLoader.jsx";
 
 const AppShell = ({ children }) => {
   const { user, logout } = useAuth();
+  const { socket } = useSocket();
   const navigate = useNavigate();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -33,24 +35,6 @@ const AppShell = ({ children }) => {
       setLoading(false);
     }, 350);
 
-    const fetchUnreadCount = async () => {
-      try {
-        const response = await api.get("/notifications/unread-counts");
-        setUnreadCount(response.data.count);
-      } catch (error) {
-        console.error("Error fetching unread counts:", error);
-      }
-    };
-
-    const fetchNotifications = async () => {
-      try {
-        const response = await api.get("/notifications/list-notifications");
-        setNotifications(response.data.notifications);
-      } catch (error) {
-        console.error("Failed to fetch notifications:", error);
-      }
-    };
-
     const handleClickOutside = (event) => {
       if (
         notificationRef.current &&
@@ -61,10 +45,6 @@ const AppShell = ({ children }) => {
     };
 
     document.addEventListener("mousedown", handleClickOutside);
-
-    // Fetch notifications
-    fetchNotifications();
-    fetchUnreadCount();
 
     return () => {
       clearTimeout(timer);
@@ -115,6 +95,60 @@ const AppShell = ({ children }) => {
       icon: <MessageCircleIcon size={20} />,
     });
   }
+
+  const fetchNotifications = async () => {
+    try {
+      const [list, count] = await Promise.all([
+        api.get("/notifications/list-notifications"),
+        api.get("/notifications/unread-counts"),
+      ]);
+      setNotifications(list.data.notifications);
+      setUnreadCount(count.data.count);
+    } catch (error) {
+      console.error("Failed to fetch notifications:", error);
+    }
+  };
+
+  // Load once on mount, and again whenever the socket (re)connects so
+  // anything missed while offline shows up - no page reload needed.
+  useEffect(() => {
+    fetchNotifications();
+    if (!socket) return;
+    socket.on("connect", fetchNotifications);
+    return () => socket.off("connect", fetchNotifications);
+  }, [socket]);
+
+  // Live notifications pushed by the server (e.g. a new chat message)
+  useEffect(() => {
+    if (!socket) return;
+    const onNewNotification = (notification) => {
+      setNotifications((prev) => [notification, ...prev]);
+      setUnreadCount((prev) => prev + 1);
+    };
+    socket.on("new_notification", onNewNotification);
+    return () => socket.off("new_notification", onNewNotification);
+  }, [socket]);
+
+  const markAllAsRead = async () => {
+    try {
+      await api.patch("/notifications/read-all");
+      setUnreadCount(0);
+    } catch (error) {
+      console.error("Failed to mark notifications as read:", error);
+    }
+  };
+
+  // Opening the bell marks everything read. The list keeps its "new"
+  // highlighting until the next refetch so the user can see what was new.
+  const toggleNotifications = async () => {
+    const opening = !showNotifications;
+    setShowNotifications(opening);
+    if (opening) {
+      // Refresh first (so the list is current), then mark as read
+      await fetchNotifications();
+      markAllAsRead();
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -263,7 +297,7 @@ const AppShell = ({ children }) => {
               <div className="relative" ref={notificationRef}>
                 <button
                   type="button"
-                  onClick={() => setShowNotifications((prev) => !prev)}
+                  onClick={toggleNotifications}
                   className="relative p-2 text-slate-600 hover:bg-slate-100 rounded-lg"
                 >
                   <BellIcon size={20} />
@@ -287,6 +321,7 @@ const AppShell = ({ children }) => {
                       {unreadCount > 0 && (
                         <button
                           type="button"
+                          onClick={markAllAsRead}
                           className="text-xs text-blue-600 hover:text-blue-700"
                         >
                           Mark all as read
